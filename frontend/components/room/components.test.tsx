@@ -408,6 +408,33 @@ describe("TransferList", () => {
     expect(link.closest("a")).toHaveAttribute("download", "doc.pdf");
   });
 
+  it("saves every completed incoming file at once", () => {
+    const downloaded: string[] = [];
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloaded.push(this.download);
+      });
+
+    render(
+      <I18nProvider>
+        <TransferList
+          transfers={{
+            f1: { id: "f1", name: "doc.pdf", size: 500, mime: "application/pdf", progress: 100, url: "blob:abc", direction: "incoming" },
+            f2: { id: "f2", name: "pic.png", size: 500, mime: "image/png", progress: 100, url: "blob:def", direction: "incoming" },
+            f3: { id: "f3", name: "out.txt", size: 500, mime: "text/plain", progress: 100, url: "blob:ghi", direction: "outgoing" },
+          }}
+          textShares={{}}
+          {...defaultChatProps}
+        />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Save all"));
+    expect(downloaded).toEqual(["doc.pdf", "pic.png"]);
+    click.mockRestore();
+  });
+
   it("switches to chat tab and shows empty chat state", () => {
     render(
       <I18nProvider>

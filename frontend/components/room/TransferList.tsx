@@ -107,6 +107,21 @@ export default function TransferList({
     (a, b) => b.timestamp - a.timestamp,
   );
 
+  const saveableTransfers = sortedTransfers.filter(
+    (tr) => tr.direction === "incoming" && tr.url,
+  );
+
+  const handleSaveAll = () => {
+    // shortcut: browsers may prompt for or block multiple downloads; per-file Save stays available
+    for (const tr of saveableTransfers) {
+      if (!tr.url) continue;
+      const a = document.createElement("a");
+      a.href = tr.url;
+      a.download = tr.name;
+      a.click();
+    }
+  };
+
   const statusLabel = (value: TransferStatus): string => {
     switch (value) {
       case "queued":
@@ -352,9 +367,20 @@ export default function TransferList({
 
               {sortedTransfers.length > 0 && (
                 <>
-                  <p className="room-list-heading">
-                    {t("files")}
-                  </p>
+                  <div className="room-list-heading flex items-center justify-between gap-2">
+                    <p>{t("files")}</p>
+                    {saveableTransfers.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={handleSaveAll}
+                        className="glass-button glass-button-small room-action"
+                        data-action="save-all"
+                      >
+                        <DownloadIcon aria-hidden="true" />
+                        {t("saveAll")}
+                      </button>
+                    )}
+                  </div>
                   <div className="room-transfer-list">
                     {sortedTransfers.map((tr) =>
                       p2pEnabled && tr.peerId
