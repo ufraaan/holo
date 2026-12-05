@@ -435,6 +435,40 @@ describe("TransferList", () => {
     click.mockRestore();
   });
 
+  it("summarizes batch progress and eta across files", () => {
+    render(
+      <I18nProvider>
+        <TransferList
+          transfers={{
+            a: { id: "a", name: "a.bin", size: 1000, mime: "application/octet-stream", progress: 50, direction: "outgoing", status: "transferring", bytesTransferred: 500, bytesPerSecond: 100 },
+            b: { id: "b", name: "b.bin", size: 500, mime: "application/octet-stream", progress: 0, direction: "outgoing", status: "queued" },
+            c: { id: "c", name: "c.bin", size: 100, mime: "application/octet-stream", progress: 100, direction: "incoming", status: "completed" },
+          }}
+          textShares={{}}
+          {...defaultChatProps}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText("1/3 done · 2 remaining · ~0:10 left")).toBeInTheDocument();
+  });
+
+  it("omits the batch summary for a single file", () => {
+    render(
+      <I18nProvider>
+        <TransferList
+          transfers={{
+            a: { id: "a", name: "a.bin", size: 1000, mime: "application/octet-stream", progress: 0, direction: "outgoing", status: "queued" },
+          }}
+          textShares={{}}
+          {...defaultChatProps}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.queryByText(/remaining/)).not.toBeInTheDocument();
+  });
+
   it("switches to chat tab and shows empty chat state", () => {
     render(
       <I18nProvider>

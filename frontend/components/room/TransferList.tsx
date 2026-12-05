@@ -122,6 +122,38 @@ export default function TransferList({
     }
   };
 
+  const isDone = (tr: Transfer) =>
+    tr.status ? tr.status === "completed" : tr.progress >= 100;
+
+  const doneCount = sortedTransfers.filter(isDone).length;
+  const failedCount = sortedTransfers.filter((tr) => tr.status === "error").length;
+  const leftCount =
+    sortedTransfers.length - doneCount - failedCount -
+    sortedTransfers.filter((tr) => tr.status === "cancelled").length;
+
+  const remainingBytes = sortedTransfers.reduce((sum, tr) => {
+    if (isDone(tr) || tr.status === "error" || tr.status === "cancelled") return sum;
+    const transferred = tr.bytesTransferred ?? (tr.size * tr.progress) / 100;
+    return sum + Math.max(0, tr.size - transferred);
+  }, 0);
+  const aggregateSpeed = sortedTransfers.reduce(
+    (sum, tr) => (tr.status === "transferring" ? sum + (tr.bytesPerSecond ?? 0) : sum),
+    0,
+  );
+  const batchEta =
+    aggregateSpeed > 0 && remainingBytes > 0
+      ? Math.max(1, Math.round(remainingBytes / aggregateSpeed))
+      : undefined;
+
+  const batchSummary = [
+    t("batchDone", { done: doneCount, total: sortedTransfers.length }),
+    t("batchRemaining", { count: leftCount }),
+  ];
+  if (failedCount > 0) batchSummary.push(t("batchFailed", { count: failedCount }));
+  if (batchEta !== undefined) {
+    batchSummary.push(t("etaLeft", { time: formatEta(batchEta) }));
+  }
+
   const statusLabel = (value: TransferStatus): string => {
     switch (value) {
       case "queued":
@@ -308,6 +340,10 @@ export default function TransferList({
           </span>
         </button>
       </div>
+
+      {activeTab === "transfers" && sortedTransfers.length > 1 && (
+        <p className="room-batch-summary">{batchSummary.join(" · ")}</p>
+      )}
 
       {/* tab content */}
       {activeTab === "transfers" ? (
